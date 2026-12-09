@@ -1,4 +1,61 @@
-# Thermal Glass-Edge Inspection: Edge Logger → MATLAB 3D Model
+# WRO 2026 — Quadruped Vacuum-Adhesion Climbing Robot
+
+**Team PCMSCO01, Macau — WRO Puerto Rico**
+
+A wall-climbing robot that inspects glass curtain walls. It carries two cameras
+and runs two independent inspection systems, because the defects they find are
+not the same kind of thing:
+
+| System | Sensor | Finds | Where |
+|---|---|---|---|
+| **Thermal edge logging** | JS-MINI640 thermal, 256×192 | Seal defects, by temperature along the glass edge | this README |
+| **Visible-light detection** | USB camera, 640×480 | Cracks, scratches, missing sealant, by appearance | [`vision/`](vision/README.md) |
+
+Thermal finds what you cannot see — a cold leak or a failing seal behind the
+frame shows as a dip or ridge in temperature. The visible-light model finds what
+you can see but would have to look closely for, and finds it in every frame.
+
+## Repository layout
+
+```text
+edge_logger.py              thermal: find the glass edge, sample 100 points/second
+plot_edge_3d.m              thermal: MATLAB 3D surface of temperature vs distance vs time
+edge_profiles.csv           thermal: the recorded temperature curves
+edge_log.csv                thermal: per-second summary and the length scale
+scan_cameras.py             lists cameras and checks the thermal module's driver
+
+models/
+  sealant_v3_seg.pt         YOLO11n-seg, 4 defect classes, box mAP50 0.984
+  sealant_v3_detect.pt      YOLO11n detection, box mAP50 0.959
+vision/
+  README.md                 model metrics, settings, retraining
+  live_cam.py               live USB-camera inference
+  predict_images.py         annotates the committed test/ split
+  train_seg.py              retraining entry point
+  convert_to_seg.py         box labels -> polygon labels
+  data.yaml                 class names and the Roboflow source
+  training_results/         curves, confusion matrices, per-epoch metrics
+test/                       held-out image + label split used for evaluation
+```
+
+## Quick start
+
+```powershell
+uv sync                     # thermal pipeline deps
+uv add ultralytics          # vision deps
+
+uv run python scan_cameras.py        # which camera is which
+uv run python vision/live_cam.py     # live defect detection
+uv run python edge_logger.py         # thermal edge recording
+```
+
+The glass dataset (~180 MB) is **not** in this repository — export it from
+Roboflow using the details in `vision/data.yaml`. The trained weights are
+committed, so inference works without it.
+
+---
+
+# Part 1 — Thermal Glass-Edge Inspection: Edge Logger → MATLAB 3D Model
 
 The wall-climbing robot's arm holds a thermal camera over a window corner.
 `edge_logger.py` finds the inner edge of the glass pane in each frame and records
@@ -180,3 +237,24 @@ Then set `profFile` and `logFile` in `plot_edge_3d.m` to the new names.
 | Graph dark or unreadable | The script forces a light theme; switch MATLAB to light mode if it's an older version |
 | Logger finds no camera | Run `scan_cameras.py`; redo the Zadig step if WinUSB was removed |
 | `corner-model fit is OFF` | `uv add scipy` |
+
+---
+
+# Part 2 — Visible-Light Defect Detection
+
+A YOLO11n segmentation model finds four defect classes — `glass_crack`,
+`major_glass_scratches`, `minor_glass_scratches` and `missing_sealant` — in the
+USB camera feed, drawing rotated boxes that follow each crack's true angle.
+
+| Model | Task | mAP50 | mAP50-95 | Epochs |
+|---|---|---|---|---|
+| `models/sealant_v3_seg.pt` | segmentation (default) | **0.984** | **0.683** | 89 |
+| `models/sealant_v3_detect.pt` | detection | 0.959 | 0.461 | 83 |
+
+```powershell
+uv run python vision/live_cam.py         # live camera
+uv run python vision/predict_images.py   # annotate the test/ split
+```
+
+**Full documentation — classes, tuning, retraining, and the limits of these
+numbers — is in [`vision/README.md`](vision/README.md).**
