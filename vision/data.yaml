@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 4
+names: ['glass_crack', 'major_glass_scratches', 'minor_glass_scratches', 'missing_sealant']
+
+roboflow:
+  workspace: oscars-workspace-9arol
+  project: glass-sealant-inspection-m2vqy
+  version: 3
+  license: Private
+  url: https://app.roboflow.com/oscars-workspace-9arol/glass-sealant-inspection-m2vqy/3

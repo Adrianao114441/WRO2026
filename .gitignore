@@ -1,0 +1,27 @@
+# Datasets are not committed (~180 MB). Export from Roboflow instead -
+# vision/data.yaml holds the workspace / project / version to pull.
+Glass Sealant Inspection*/
+*.yolov8.zip
+
+# Ultralytics training output. Only the chosen weights (models/) and the
+# small result files (vision/training_results/) are kept.
+runs/
+yolo11n.pt
+yolo11n-seg.pt
+yolov8*.pt
+
+# Script output
+vision/predictions/
+live_captures/
+edge_snapshots/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
